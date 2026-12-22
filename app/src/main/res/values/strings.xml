@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Power Grid Master Pro</string>
+    <string name="app_tagline">132kV • 220kV • 500kV Engineering Academy</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_academy">Academy</string>
+    <string name="nav_sim">3D &amp; SLD</string>
+    <string name="nav_tools">Tools</string>
+    <string name="nav_exams">Exams</string>
+    <string name="search_hint">Search topics, equipment, formulas (EN / اردو)…</string>
+    <string name="safety_banner_title">Educational Simulation Only</string>
+    <string name="safety_banner_body">Always follow approved SOPs, LOTO isolation, earthing, and qualified-person rules on live substations.</string>
+</resources>

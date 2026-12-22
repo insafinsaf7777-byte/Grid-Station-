@@ -1,0 +1,6 @@
+{
+  "name": "Power Grid Master Pro",
+  "description": "Bilingual Urdu and English electrical grid station engineering academy with 3D substation simulator, interactive SLD power flow, transformer and switchyard courses, battery specific gravity tables, electrical calculators, maintenance checklists, and 500+ MCQ exam prep.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
