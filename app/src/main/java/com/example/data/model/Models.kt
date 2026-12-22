@@ -20,7 +20,9 @@ enum class AcademyCategory(
     SWITCHYARD("Switchyard Equipment", "سوئچ یارڈ آلات", "YARD"),
     EARTHING_LA("Lightning & Earthing", "ارتھنگ و لائٹننگ اریسٹر", "GND"),
     SF6_BREAKER("SF6 Breaker Course", "ایس ایف 6 بریکر", "SF6"),
-    PROTECTION_RELAY("Protection & Relays", "پروٹیکشن و ریلے", "PRO")
+    PROTECTION_RELAY("Protection & Relays", "پروٹیکشن و ریلے", "PRO"),
+    CABLE_ENGINEERING("11kV Cable Engineering", "11kV کیبل انجینئرنگ", "CBL"),
+    EQUIPMENT_RATINGS("Breaker, ISO & 252kV", "بریکر، آئسولیٹر و 252kV", "RTG")
 }
 
 enum class DiagramType {
@@ -37,7 +39,9 @@ enum class DiagramType {
     SF6_BREAKER,
     EARTHING_GRID,
     PROTECTION_SCHEME,
-    WAVE_TRAP_CVT
+    WAVE_TRAP_CVT,
+    CABLE_XLPE,
+    BREAKER_RATINGS_252KV
 }
 
 data class QuickQuestion(
@@ -156,8 +160,35 @@ enum class McqTopic(val labelEn: String, val labelUr: String) {
     BATTERY_DC("Battery & DC", "بیٹری و ڈی سی"),
     PROTECTION("Protection", "پروٹیکشن ریلے"),
     CALCULATIONS("Calculations", "حسابات"),
-    EXAM_PREP("NTS / WAPDA", "امتحانی تیاری")
+    EXAM_PREP("NTS / WAPDA", "امتحانی تیاری"),
+    CABLES("11kV Cables", "11kV کیبلز"),
+    RATINGS_252KV("252kV / ISO", "252kV و آئسولیٹر")
 }
+
+data class CableSpec(
+    val sizeMm2: Int,
+    val approxKcmil: Int,
+    val ampacityCuBuried: Int,
+    val ampacityCuTray: Int,
+    val ampacityAlBuried: Int,
+    val ampacityAlTray: Int,
+    val rCuOhmPerKm: Double, // AC @ 90°C approx
+    val rAlOhmPerKm: Double, // AC @ 90°C approx
+    val xOhmPerKm: Double    // Inductive reactance ~50Hz
+)
+
+data class BreakerRatingRow(
+    val voltageClass: String,
+    val maxUm: String,
+    val normalCurrentA: String,
+    val breakingIscKa: String,
+    val makingPeakKa: String,
+    val withstandIcw: String,
+    val sequence: String,
+    val timingMs: String,
+    val medium: String,
+    val tripCloseCoil: String
+)
 
 data class McqQuestion(
     val id: Int,

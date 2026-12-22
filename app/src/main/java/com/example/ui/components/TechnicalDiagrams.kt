@@ -95,6 +95,8 @@ fun TechnicalDiagramCard(
                     DiagramType.EARTHING_GRID -> drawEarthingGrid(lineColor, accents.green, accents.orange, accents.electric, textArgb)
                     DiagramType.PROTECTION_SCHEME -> drawProtectionScheme(lineColor, accents.electric, accents.red, accents.orange, accents.green, textArgb)
                     DiagramType.WAVE_TRAP_CVT -> drawWaveTrapCvt(lineColor, accents.electric, accents.orange, accents.green, textArgb)
+                    DiagramType.CABLE_XLPE -> drawCableXlpe(lineColor, accents.electric, accents.orange, accents.green, accents.amber, accents.red, textArgb)
+                    DiagramType.BREAKER_RATINGS_252KV -> drawBreakerRatings252(lineColor, accents.electric, accents.orange, accents.green, accents.red, accents.amber, textArgb)
                 }
             }
         }
@@ -508,4 +510,103 @@ private fun DrawScope.drawWaveTrapCvt(line: Color, cyan: Color, orange: Color, g
     drawRoundRect(green.copy(alpha = 0.2f), Offset(w * 0.74f, h * 0.70f), Size(92f, 38f), CornerRadius(10f))
     drawRoundRect(green, Offset(w * 0.74f, h * 0.70f), Size(92f, 38f), CornerRadius(10f), style = Stroke(3f))
     label("PLCC RACK", w * 0.83f, h * 0.83f, textC, 17f)
+}
+
+private fun DrawScope.drawCableXlpe(
+    line: Color,
+    cyan: Color,
+    orange: Color,
+    green: Color,
+    amber: Color,
+    red: Color,
+    textC: Int
+) {
+    val w = size.width
+    val h = size.height
+    val cx = w * 0.28f
+    val cy = h * 0.54f
+    val maxR = minOf(w * 0.20f, h * 0.36f)
+
+    // Concentric XLPE cable layers (outer to inner)
+    val layers = listOf(
+        1.00f to Color(0xFF334155), // Outer PVC/HDPE sheath
+        0.86f to orange,            // AWA/SWA Armour
+        0.74f to amber,             // Metallic Cu tape/wire screen
+        0.64f to line.copy(alpha = 0.45f), // Semi-con insulation screen
+        0.56f to cyan,              // XLPE insulation (90°C cont / 250°C SC)
+        0.34f to line.copy(alpha = 0.65f), // Conductor screen
+        0.26f to red                // Compacted Cu/Al conductor
+    )
+    layers.forEach { (ratio, col) ->
+        drawCircle(col.copy(alpha = 0.28f), maxR * ratio, Offset(cx, cy))
+        drawCircle(col, maxR * ratio, Offset(cx, cy), style = Stroke(if (ratio == 0.56f || ratio == 0.26f) 3.5f else 2.2f))
+    }
+    label("11kV XLPE CROSS-SECTION (IEC 60502-2)", w * 0.5f, 24f, textC, 19f)
+
+    // Callout legend on right side
+    val lx = w * 0.55f
+    val notes = listOf(
+        Pair("1. Cu / Al Conductor (185–630 mm²)", red),
+        Pair("2. Semi-con Conductor Screen", line),
+        Pair("3. XLPE Dielectric (90°C / 250°C SC)", cyan),
+        Pair("4. Cu Screen + Stress Cone End", amber),
+        Pair("5. AWA (1C) / SWA (3C) Armour", orange),
+        Pair("6. PVC/HDPE Sheath • Ground Fault Safe", green)
+    )
+    notes.forEachIndexed { idx, (txt, col) ->
+        val yy = h * (0.28f + idx * 0.115f)
+        drawCircle(col, 6f, Offset(lx, yy - 6f))
+        label(txt, lx + 14f, yy, textC, 16.5f, center = false)
+    }
+    // Leader line from conductor to label area
+    drawLine(cyan, Offset(cx + maxR * 0.56f, cy - 10f), Offset(lx - 12f, h * 0.51f), strokeWidth = 2f,
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 5f)))
+}
+
+private fun DrawScope.drawBreakerRatings252(
+    line: Color,
+    cyan: Color,
+    orange: Color,
+    green: Color,
+    red: Color,
+    amber: Color,
+    textC: Int
+) {
+    val w = size.width
+    val h = size.height
+    label("252kV CLASS • Ir vs Isc • ISOLATOR OFF-LOAD BOUNDARY", w * 0.5f, 24f, textC, 18.5f)
+
+    // Left block: Voltage Class Un vs Um
+    val b1x = w * 0.05f
+    val bw = w * 0.27f
+    drawRoundRect(cyan.copy(alpha = 0.14f), Offset(b1x, h * 0.22f), Size(bw, h * 0.56f), CornerRadius(12f))
+    drawRoundRect(cyan, Offset(b1x, h * 0.22f), Size(bw, h * 0.56f), CornerRadius(12f), style = Stroke(3f))
+    label("VOLTAGE CLASS", b1x + bw / 2f, h * 0.34f, textC, 16f)
+    label("Un: 220/230 kV", b1x + bw / 2f, h * 0.48f, textC, 16f)
+    label("Um: 245/252 kV", b1x + bw / 2f, h * 0.60f, textC, 16f)
+    label("BIL: 950–1050 kVp", b1x + bw / 2f, h * 0.72f, textC, 14.5f)
+
+    // Center block: Circuit Breaker (Ir vs Isc)
+    val b2x = w * 0.365f
+    drawRoundRect(green.copy(alpha = 0.14f), Offset(b2x, h * 0.22f), Size(bw, h * 0.56f), CornerRadius(12f))
+    drawRoundRect(green, Offset(b2x, h * 0.22f), Size(bw, h * 0.56f), CornerRadius(12f), style = Stroke(3f))
+    label("SF6 BREAKER", b2x + bw / 2f, h * 0.34f, textC, 16f)
+    label("Ir: 2000–4000 A", b2x + bw / 2f, h * 0.47f, textC, 16f)
+    label("Isc: 40–50 kA rms", b2x + bw / 2f, h * 0.59f, textC, 16f)
+    label("Ip: 2.5×Isc (Peak)", b2x + bw / 2f, h * 0.71f, textC, 14.5f)
+
+    // Right block: Isolator OFF-LOAD ONLY
+    val b3x = w * 0.68f
+    drawRoundRect(red.copy(alpha = 0.14f), Offset(b3x, h * 0.22f), Size(bw, h * 0.56f), CornerRadius(12f))
+    drawRoundRect(red, Offset(b3x, h * 0.22f), Size(bw, h * 0.56f), CornerRadius(12f), style = Stroke(3f))
+    label("ISOLATOR (ISO)", b3x + bw / 2f, h * 0.34f, textC, 16f)
+    label("Ir: 2000 A Cont.", b3x + bw / 2f, h * 0.47f, textC, 16f)
+    label("Icw: 40 kA (3 s)", b3x + bw / 2f, h * 0.59f, textC, 16f)
+    label("NO LOAD BREAK!", b3x + bw / 2f, h * 0.71f, textC, 14.5f)
+
+    // Interlock arrows
+    drawLine(orange, Offset(b1x + bw, h * 0.50f), Offset(b2x, h * 0.50f), strokeWidth = 3.5f)
+    drawLine(amber, Offset(b2x + bw, h * 0.50f), Offset(b3x, h * 0.50f), strokeWidth = 3.5f,
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 5f)))
+    label("CT→RELAY→TRIP COIL (CB BREAKS FAULT)   •   INTERLOCKED WITH ISO & EARTH SW", w * 0.5f, h * 0.91f, textC, 15.5f)
 }

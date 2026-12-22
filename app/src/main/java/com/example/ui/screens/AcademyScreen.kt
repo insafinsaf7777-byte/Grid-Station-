@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.local.LessonProgressEntity
 import com.example.data.local.SpecificGravityLogEntity
+import com.example.data.model.BreakerRatingRow
+import com.example.data.model.CableSpec
 import com.example.data.model.EquipmentChapter
 import com.example.data.model.Lesson
 import com.example.data.model.SpecificGravityRow
@@ -66,7 +68,7 @@ import com.example.ui.theme.urduTextStyle
 
 @Composable
 fun AcademyScreen(
-    initialTab: Int = 0, // 0=Curriculum L1-10, 1=Tx & 16 Tests, 2=Switchyard & SF6, 3=Battery SG
+    initialTab: Int = 0, // 0=Curriculum L1-10, 1=Tx & 16 Tests, 2=Switchyard & SF6, 3=Battery SG, 4=Cables & 252kV
     lessons: List<Lesson>,
     progressMap: Map<String, LessonProgressEntity>,
     transformerTests: List<TransformerTestItem>,
@@ -74,6 +76,8 @@ fun AcademyScreen(
     sf6Tests: List<Pair<String, String>>,
     sgTable: List<SpecificGravityRow>,
     sgLogs: List<SpecificGravityLogEntity>,
+    cableSpecs: List<CableSpec> = emptyList(),
+    breakerTable: List<BreakerRatingRow> = emptyList(),
     onOpenLesson: (String) -> Unit,
     onOpenEquipment: (String) -> Unit,
     onOpenTest: (String) -> Unit,
@@ -81,7 +85,6 @@ fun AcademyScreen(
     onDeleteSgLog: (Long) -> Unit
 ) {
     var tab by remember(initialTab) { mutableIntStateOf(initialTab) }
-    val accents = LocalGridAccents.current
 
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -91,7 +94,7 @@ fun AcademyScreen(
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            listOf("Levels 1–10", "Tx & 16 Tests", "Switchyard & SF6", "Battery SG Table").forEachIndexed { idx, lbl ->
+            listOf("Levels 1–10", "Tx & 16 Tests", "Switchyard & SF6", "Battery SG", "Cables & 252kV").forEachIndexed { idx, lbl ->
                 FilterChip(
                     selected = tab == idx,
                     onClick = { tab = idx },
@@ -105,7 +108,8 @@ fun AcademyScreen(
             0 -> CurriculumTab(lessons, progressMap, onOpenLesson)
             1 -> TransformerAndTestsTab(lessons.filter { it.code.startsWith("TX-") }, transformerTests, progressMap, onOpenLesson, onOpenTest)
             2 -> SwitchyardAndSf6Tab(switchyardEquipment, sf6Tests, onOpenEquipment, onOpenLesson)
-            else -> BatterySgTab(sgTable, sgLogs, onAddSgLog, onDeleteSgLog, onOpenLesson)
+            3 -> BatterySgTab(sgTable, sgLogs, onAddSgLog, onDeleteSgLog, onOpenLesson)
+            else -> CablesAndRatingsTab(lessons, progressMap, cableSpecs, breakerTable, onOpenLesson)
         }
     }
 }
@@ -439,6 +443,130 @@ private fun BannerCard(imageRes: Int, badge: String, title: String, subtitleUr: 
             Text(badge, style = MaterialTheme.typography.labelSmall, color = accents.orange)
             Text(title, style = MaterialTheme.typography.titleLarge, color = Color.White)
             Text(subtitleUr, style = urduTextStyle(13f, accents.fontScale), color = Color(0xFFD6E6FA))
+        }
+    }
+}
+
+@Composable
+private fun CablesAndRatingsTab(
+    lessons: List<Lesson>,
+    progressMap: Map<String, LessonProgressEntity>,
+    cableSpecs: List<CableSpec>,
+    breakerTable: List<BreakerRatingRow>,
+    onOpenLesson: (String) -> Unit
+) {
+    val accents = LocalGridAccents.current
+    val cableLessons = remember(lessons) { lessons.filter { it.id.startsWith("cbl_") } }
+    val ratingLessons = remember(lessons) { lessons.filter { it.id.startsWith("rtg_") } }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            BannerCard(
+                imageRes = R.drawable.img_switchyard_banner,
+                badge = "ADVANCED ENGINEERING • V2.0",
+                title = "11kV Cables, CB, ISO, CT/PT & 252kV",
+                subtitleUr = "11kV ایکس ایل پی ای کیبلز، بریکر ریٹنگز، 2000A آئسولیٹر اور 252kV کلاس"
+            )
+        }
+        item {
+            Text("Module 1: 11kV Feeder Cable Academy", style = MaterialTheme.typography.titleLarge, color = accents.electric)
+        }
+        items(cableLessons, key = { it.id }) { l ->
+            LessonListCard(l, progressMap[l.id]) { onOpenLesson(l.id) }
+        }
+        item {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().border(1.dp, accents.electric.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+            ) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("11kV XLPE Ampacity & Impedance Table (185–630 mm²)", style = MaterialTheme.typography.titleSmall, color = accents.electric)
+                    Text(
+                        "Illustrative IEC 60287 / OEM reference. Actual rating depends on soil resistivity, burial depth, grouping & ambient temp.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = accents.orange
+                    )
+                    cableSpecs.forEach { s ->
+                        Surface(
+                            color = accents.electric.copy(alpha = 0.08f),
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                                Text(
+                                    "${s.sizeMm2} mm²  (≈ ${s.approxKcmil} kcmil / MCM)",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    "Cu: ${s.ampacityCuBuried}A Buried / ${s.ampacityCuTray}A Tray  •  Al: ${s.ampacityAlBuried}A Buried / ${s.ampacityAlTray}A Tray",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Text(
+                                    "R_Cu=${s.rCuOhmPerKm}  R_Al=${s.rAlOhmPerKm}  X=${s.xOhmPerKm} Ω/km (90°C AC)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Spacer(Modifier.height(4.dp))
+            Text("Modules 2–6: Equipment Ratings & 252kV Class", style = MaterialTheme.typography.titleLarge, color = accents.orange)
+        }
+        items(ratingLessons, key = { it.id }) { l ->
+            LessonListCard(l, progressMap[l.id]) { onOpenLesson(l.id) }
+        }
+        item {
+            Spacer(Modifier.height(4.dp))
+            Text("Circuit Breaker Ratings Comparison (11–220kV / 252kV Um)", style = MaterialTheme.typography.titleMedium, color = accents.green)
+        }
+        items(breakerTable, key = { it.voltageClass }) { row ->
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().border(1.dp, accents.green.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+            ) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("${row.voltageClass} (Um: ${row.maxUm})", style = MaterialTheme.typography.titleSmall, color = accents.green, fontWeight = FontWeight.Bold)
+                        Text(row.medium, style = MaterialTheme.typography.labelSmall, color = accents.electric)
+                    }
+                    Text("Continuous Ir: ${row.normalCurrentA}  |  Breaking Isc: ${row.breakingIscKa}", style = MaterialTheme.typography.bodySmall)
+                    Text("Making Peak: ${row.makingPeakKa}  |  Icw: ${row.withstandIcw}", style = MaterialTheme.typography.bodySmall)
+                    Text("Sequence: ${row.sequence}  •  ${row.timingMs}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Trip / Close Coils: ${row.tripCloseCoil}", style = MaterialTheme.typography.labelSmall, color = accents.orange)
+                }
+            }
+        }
+        item {
+            Surface(
+                color = accents.red.copy(alpha = 0.12f),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().border(1.dp, accents.red.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+            ) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("CRITICAL ENGINEERING BOUNDARIES", style = MaterialTheme.typography.labelLarge, color = accents.red)
+                    Text(
+                        "• Isolators (e.g. 2000A) are NOT overcurrent tripping devices and MUST NOT interrupt load current unless specifically load-break rated.\n• CTs do NOT independently trip at a primary current; protection relays evaluate CT signals and command the CB trip coil.\n• PTs and CVTs measure voltage only and do NOT operate as overcurrent protection devices.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        "سادہ اردو میں اہم باتیں:\n• آئسولیٹر (مثلاً 2000A) اوور کرنٹ پر ٹرپ نہیں ہوتا اور لوڈ کے دوران نہیں کھولا جا سکتا۔\n• سی ٹی (CT) خود ٹرپ نہیں ہوتا؛ یہ صرف ریلے کو سگنل دیتا ہے اور ریلے بریکر کو بند کرتی ہے۔\n• پی ٹی اور سی وی ٹی صرف وولٹیج ناپتے ہیں، یہ اوور کرنٹ پروٹیکشن کا آلہ نہیں ہیں۔",
+                        style = urduTextStyle(13.5f, accents.fontScale),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
         }
     }
 }

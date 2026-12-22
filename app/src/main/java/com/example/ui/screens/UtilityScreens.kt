@@ -254,30 +254,65 @@ fun SettingsScreen(
                 }
             }
             item {
-                SettingCard("Language Display (English / اردو)") {
+                SettingCard("Language Display • زبان منتخب کریں") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         LanguageMode.entries.forEach { m ->
+                            val lbl = when (m) {
+                                LanguageMode.ENGLISH -> "English"
+                                LanguageMode.URDU -> "اردو (RTL)"
+                                LanguageMode.BILINGUAL -> "EN + اردو"
+                            }
                             FilterChip(
                                 selected = settings.languageMode == m,
                                 onClick = { onLanguage(m) },
-                                label = { Text(m.labelEn) }
+                                modifier = Modifier.testTag("settings_lang_${m.name}"),
+                                label = { Text(lbl) }
                             )
                         }
                     }
+                    Text(
+                        "اردو منتخب کرنے پر پوری ایپ دائیں سے بائیں (RTL) اور موٹے واضح فونٹ میں دکھائی دے گی۔",
+                        style = urduTextStyle(13.5f, settings.fontScale, bold = true),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
             item {
-                SettingCard("Adjustable Text Size (${(settings.fontScale * 100).toInt()}%)") {
+                SettingCard("Adjustable Font Size • فونٹ سائز (${(settings.fontScale * 100).toInt()}%)") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(1.0f to "100%", 1.15f to "115%", 1.3f to "130%", 1.5f to "150%").forEach { (sc, lbl) ->
+                            FilterChip(
+                                selected = kotlin.math.abs(settings.fontScale - sc) < 0.04f,
+                                onClick = { onFontScale(sc) },
+                                modifier = Modifier.testTag("settings_font_$lbl"),
+                                label = { Text(lbl) }
+                            )
+                        }
+                    }
                     Slider(
-                        value = settings.fontScale,
+                        value = settings.fontScale.coerceIn(0.9f, 1.5f),
                         onValueChange = onFontScale,
-                        valueRange = 0.9f..1.3f,
-                        steps = 3
+                        valueRange = 0.9f..1.5f,
+                        steps = 5
                     )
-                    Text(
-                        "Preview: 132kV Power Transformer — پاور ٹرانسفارمر ٹیسٹنگ",
-                        style = urduTextStyle(14f, settings.fontScale)
-                    )
+                    Surface(
+                        color = accents.electric.copy(alpha = 0.10f),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                "132kV Power Transformer • 11kV XLPE Cable",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = accents.electric
+                            )
+                            Text(
+                                "واضح اور موٹا اردو فونٹ: 132 کے وی پاور ٹرانسفارمر اور 11 کے وی کیبل انجینئرنگ — اب پڑھنا نہایت آسان ہے!",
+                                style = urduTextStyle(15f, settings.fontScale, bold = true),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
                 }
             }
             item {
@@ -303,8 +338,8 @@ fun SettingsScreen(
             }
             item {
                 SettingCard("APK Build & Offline Package Info") {
-                    Text("Application ID: com.aistudio.powergridpro.kxtrbm", style = MaterialTheme.typography.labelSmall, color = accents.electric)
-                    Text("All lessons, diagrams, calculators, 3D simulator, SLD simulator, and 560+ MCQs work completely offline with Room local persistence.", style = MaterialTheme.typography.bodySmall)
+                    Text("Application ID: com.aistudio.powergridpro.kxtrbm • Version 2.0 (code 2)", style = MaterialTheme.typography.labelSmall, color = accents.electric)
+                    Text("All lessons, 11kV cable engineering, 252kV ratings, diagrams, calculators, 3D simulator, SLD simulator, and 5,000+ bilingual MCQs work completely offline with Room local persistence.", style = MaterialTheme.typography.bodySmall)
                 }
             }
         }

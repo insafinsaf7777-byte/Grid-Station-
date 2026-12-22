@@ -10,7 +10,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.example.data.model.LanguageMode
 
 @Immutable
 data class GridAccents(
@@ -118,9 +121,11 @@ val GridShapes = Shapes(
 fun PowerGridTheme(
     darkTheme: Boolean = true,
     fontScale: Float = 1f,
+    languageMode: LanguageMode = LanguageMode.BILINGUAL,
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkGridColorScheme else LightGridColorScheme
+    val layoutDirection = if (languageMode == LanguageMode.URDU) LayoutDirection.Rtl else LayoutDirection.Ltr
     val accents = if (darkTheme) {
         GridAccents(
             electric = ElectricCyan,
@@ -151,7 +156,10 @@ fun PowerGridTheme(
         )
     }
 
-    CompositionLocalProvider(LocalGridAccents provides accents) {
+    CompositionLocalProvider(
+        LocalGridAccents provides accents,
+        LocalLayoutDirection provides layoutDirection
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = buildAppTypography(fontScale),

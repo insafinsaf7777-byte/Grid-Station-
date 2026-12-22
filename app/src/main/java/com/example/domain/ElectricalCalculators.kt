@@ -1,7 +1,9 @@
 package com.example.domain
 
+import com.example.data.model.CableSpec
 import kotlin.math.abs
 import kotlin.math.acos
+import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
 
@@ -132,7 +134,7 @@ object ElectricalCalculators {
         )
     }
 
-    // D. Transformer Engineering (Full-load HV/LV, Efficiency, %Z, Loading %, Ratio)
+    // D. Transformer Engineering (Full-load HV/LV, MW/MVAR, PF, %VR, Efficiency, %Z, Cooling)
     fun calculateTransformer(
         mvaRating: Double,
         hvKv: Double,
@@ -140,34 +142,134 @@ object ElectricalCalculators {
         impedancePct: Double,
         loadMva: Double,
         coreLossKw: Double,
-        copperLossKw: Double
+        copperLossKw: Double,
+        powerFactor: Double = 0.90,
+        percentR: Double = 0.65,
+        ambientTempC: Double = 35.0,
+        coolingStage: String = "ONAF"
     ): CalculationOutput? {
-        if (mvaRating <= 0 || hvKv <= 0 || lvKv <= 0 || impedancePct <= 0) return null
+        if (mvaRating <= 0 || hvKv <= 0 || lvKv <= 0 || impedancePct <= 0 || powerFactor !in 0.1..1.0) return null
         val iHv = (mvaRating * 1000.0) / (SQRT3 * hvKv)
         val iLv = (mvaRating * 1000.0) / (SQRT3 * lvKv)
         val vRatio = hvKv / lvKv
         val loadingPct = (loadMva / mvaRating) * 100.0
         val kLoad = loadMva / mvaRating
+        val iLoadHv = iHv * kLoad
+        val iLoadLv = iLv * kLoad
         val iScLvKa = (iLv / (impedancePct / 100.0)) / 1000.0
-        val pOutKw = loadMva * 1000.0 * 0.90 // indicative at 0.9 PF
+        val mwLoad = loadMva * powerFactor
+        val sinPhi = sin(acos(powerFactor))
+        val mvarLoad = loadMva * sinPhi
+        val pOutKw = mwLoad * 1000.0
         val totalLossKw = coreLossKw + copperLossKw * kLoad * kLoad
         val efficiency = if (pOutKw + totalLossKw > 0) (pOutKw / (pOutKw + totalLossKw)) * 100.0 else 0.0
+        val pctX = sqrt((impedancePct * impedancePct - percentR * percentR).coerceAtLeast(0.0))
+        val vrFullPct = percentR * powerFactor + pctX * sinPhi
+        val vrLoadPct = kLoad * vrFullPct
+        val approxTopOilC = (ambientTempC + 20.0 + 38.0 * kLoad * kLoad).coerceAtMost(130.0)
+        val coolingNote = when {
+            loadingPct > 100.0 -> "OVERLOAD! Check emergency rating & OTI/WTI immediately."
+            coolingStage == "ONAN" && loadingPct > 75.0 -> "Near ONAN limit — verify ONAF cooling fan bank auto-start."
+            approxTopOilC > 85.0 -> "High estimated top-oil (${fmt(approxTopOilC, 1)}°C) — inspect radiators & fans."
+            else -> "$coolingStage cooling adequate for current ambient (${fmt(ambientTempC, 0)}°C)."
+        }
         return CalculationOutput(
-            title = "Transformer Full-Load & Impedance",
-            primaryValue = "HV: ${fmt(iHv, 2)} A  |  LV: ${fmt(iLv, 1)} A",
-            secondaryLine = "Load: ${fmt(loadingPct, 1)}%  •  Est. LV I_sc ≈ ${fmt(iScLvKa, 2)} kA  •  η ≈ ${fmt(efficiency, 2)}%",
-            formulaUsed = "I_FL = (MVA×1000)/(√3×kV)  |  I_sc = I_FL / (%Z/100)",
+            title = "Transformer Ratings & Performance",
+            primaryValue = "HV: ${fmt(iHv, 1)} A  |  LV: ${fmt(iLv, 0)} A",
+            secondaryLine = "Load: ${fmt(loadingPct, 1)}% (${fmt(mwLoad, 2)} MW, ${fmt(mvarLoad, 2)} MVAR) • %VR: ${fmt(vrLoadPct, 2)}% • η: ${fmt(efficiency, 2)}%",
+            formulaUsed = "I_FL=(MVA×1000)/(√3×kV) | %VR≈k·(%R·cosφ+%X·sinφ) | Loss=P_c+k²·P_cu",
             steps = listOf(
-                "Voltage Ratio = ${fmt(hvKv)} ÷ ${fmt(lvKv)} = ${fmt(vRatio, 2)} : 1",
-                "HV Full-Load Current = (${fmt(mvaRating)} × 1000) ÷ (1.732 × ${fmt(hvKv)}) = ${fmt(iHv, 2)} A",
-                "LV Full-Load Current = (${fmt(mvaRating)} × 1000) ÷ (1.732 × ${fmt(lvKv)}) = ${fmt(iLv, 1)} A",
-                "Loading = ${fmt(loadMva)} ÷ ${fmt(mvaRating)} = ${fmt(loadingPct, 1)}%",
-                "Approx LV Short-Circuit Current (infinite HV bus) = ${fmt(iLv, 1)} ÷ (${fmt(impedancePct)}/100) = ${fmt(iScLvKa, 2)} kA",
-                "Efficiency (@ 0.90 PF assumed): Loss = ${fmt(coreLossKw)} + ${fmt(copperLossKw)}×(${fmt(kLoad, 2)})² = ${fmt(totalLossKw, 1)} kW → η = ${fmt(efficiency, 2)}%"
+                "Voltage Ratio = ${fmt(hvKv)} ÷ ${fmt(lvKv)} = ${fmt(vRatio, 2)} : 1 (${coolingStage})",
+                "Rated FL Current: HV = ${fmt(iHv, 2)} A | LV = ${fmt(iLv, 1)} A",
+                "Actual Load Current @ ${fmt(loadMva)} MVA (${fmt(loadingPct, 1)}%): HV = ${fmt(iLoadHv, 2)} A | LV = ${fmt(iLoadLv, 1)} A",
+                "Active / Reactive @ PF ${fmt(powerFactor, 2)}: P = ${fmt(mwLoad, 2)} MW  |  Q = ${fmt(mvarLoad, 2)} MVAR",
+                "Voltage Regulation (%R=${fmt(percentR, 2)}%, %X=${fmt(pctX, 2)}%): Full-load ≈ ${fmt(vrFullPct, 2)}% | At load ≈ ${fmt(vrLoadPct, 2)}%",
+                "Approx LV Short-Circuit Current (infinite HV bus) ≈ ${fmt(iScLvKa, 2)} kA",
+                "Total Losses = ${fmt(coreLossKw)} + ${fmt(copperLossKw)}×(${fmt(kLoad, 2)})² = ${fmt(totalLossKw, 1)} kW → η = ${fmt(efficiency, 2)}%",
+                "Thermal & Cooling Advisory: Est. Top-Oil ≈ ${fmt(approxTopOilC, 0)}°C — $coolingNote"
             ),
-            assumptionsNote = "I_sc assumes an infinite HV source. Efficiency uses indicative 0.90 PF; verify exact losses from FAT sheet.",
-            urduNote = "شارٹ سرکٹ کرنٹ کا تخمینہ انفینیٹ بس فرض کر کے نکالا گیا ہے؛ اصل ویلیوز FAT رپورٹ سے چیک کریں۔",
-            isWarning = loadingPct > 100.0
+            assumptionsNote = "Indicative engineering calculations. Verify exact %R, %X, losses, cooling curve, and loading guide limits (IEC 60076-7 / IEEE C57.91) from the FAT sheet.",
+            urduNote = "یہ حسابات معیاری ریفرنس فارمولوں پر مبنی ہیں۔ اصل لاسز، کولنگ اور لوڈ لمٹ کے لیے FAT رپورٹ اور IEC/IEEE معیار چیک کریں۔",
+            isWarning = loadingPct > 100.0 || approxTopOilC > 85.0
+        )
+    }
+
+    // D2. 11kV XLPE Feeder Cable Sizing, Voltage Drop & Short-Circuit Withstand
+    fun calculateCableSizing(
+        voltageKv: Double,
+        loadValue: Double,
+        isMw: Boolean,
+        powerFactor: Double,
+        isCopper: Boolean,
+        lengthMeters: Double,
+        installationMethod: String, // "Buried", "Tray", "Duct"
+        parallelRuns: Int,
+        faultKa: Double,
+        faultDurationSec: Double,
+        specs: List<CableSpec>
+    ): CalculationOutput? {
+        if (voltageKv <= 0 || loadValue <= 0 || powerFactor !in 0.1..1.0 || lengthMeters <= 0 || parallelRuns !in 1..6 || faultDurationSec <= 0 || specs.isEmpty()) return null
+        val loadKw = if (isMw) loadValue * 1000.0 else loadValue
+        val loadKva = loadKw / powerFactor
+        val totalCurrentA = loadKva / (SQRT3 * voltageKv)
+        val perRunCurrentA = totalCurrentA / parallelRuns
+
+        val deratingFactor = when (installationMethod) {
+            "Tray" -> 0.92
+            "Duct" -> 0.80
+            else -> 0.88 // Direct buried soil/grouping allowance
+        }
+
+        val kAdiabatic = if (isCopper) 143.0 else 94.0 // XLPE 90°C -> 250°C IEC 60949
+        val minScAreaMm2 = (faultKa * 1000.0 * sqrt(faultDurationSec)) / kAdiabatic
+
+        fun baseAmpacity(s: CableSpec): Int = when {
+            isCopper && installationMethod == "Tray" -> s.ampacityCuTray
+            isCopper -> s.ampacityCuBuried
+            installationMethod == "Tray" -> s.ampacityAlTray
+            else -> s.ampacityAlBuried
+        }
+
+        val recommended = specs.firstOrNull { spec ->
+            val deratedAmp = baseAmpacity(spec) * deratingFactor
+            deratedAmp >= perRunCurrentA && spec.sizeMm2 >= minScAreaMm2
+        } ?: specs.last()
+
+        val deratedPerRun = baseAmpacity(recommended) * deratingFactor
+        val totalDeratedA = deratedPerRun * parallelRuns
+        val thermalLoadingPct = (perRunCurrentA / deratedPerRun) * 100.0
+
+        val rOhmKm = if (isCopper) recommended.rCuOhmPerKm else recommended.rAlOhmPerKm
+        val xOhmKm = recommended.xOhmPerKm
+        val sinPhi = sin(acos(powerFactor))
+        val lengthKm = lengthMeters / 1000.0
+        val dropVolts = SQRT3 * perRunCurrentA * lengthKm * (rOhmKm * powerFactor + xOhmKm * sinPhi)
+        val dropPct = (dropVolts / (voltageKv * 1000.0)) * 100.0
+
+        val scWithstandKa = (kAdiabatic * recommended.sizeMm2) / (1000.0 * sqrt(faultDurationSec))
+        val ampOk = totalDeratedA >= totalCurrentA
+        val scOk = scWithstandKa >= faultKa
+        val vdOk = dropPct <= 5.0
+        val overallPass = ampOk && scOk && vdOk
+
+        val matLabel = if (isCopper) "Copper (Cu)" else "Aluminium (Al)"
+        return CalculationOutput(
+            title = "11kV XLPE Cable Sizing Result",
+            primaryValue = "$parallelRuns × ${recommended.sizeMm2} mm² (${recommended.approxKcmil} kcmil)",
+            secondaryLine = "$matLabel • I_total: ${fmt(totalCurrentA, 1)} A • VD: ${fmt(dropPct, 2)}% • I_sc cap: ${fmt(scWithstandKa, 1)} kA",
+            formulaUsed = "I=P/(√3·V·PF) | ΔV=√3·I_run·L(km)·(R·cosφ+X·sinφ) | I_sc=(k·A)/(1000·√t)",
+            steps = listOf(
+                "Total Design Current = ${fmt(loadKw, 1)} kW ÷ (√3 × ${fmt(voltageKv, 1)} kV × ${fmt(powerFactor, 2)}) = ${fmt(totalCurrentA, 1)} A (${fmt(perRunCurrentA, 1)} A/run)",
+                "Installation: $installationMethod (Derating Factor = ${fmt(deratingFactor, 2)}) → Derated Ampacity/run = ${fmt(deratedPerRun, 0)} A (${fmt(totalDeratedA, 0)} A total)",
+                "Thermal Loading = ${fmt(thermalLoadingPct, 1)}% of derated 90°C XLPE limit (${if (ampOk) "OK" else "EXCEEDS — increase runs or size!"})",
+                "3-Ph Voltage Drop (${fmt(lengthMeters, 0)} m): ΔV = ${fmt(dropVolts, 1)} V → ${fmt(dropPct, 2)}% (${if (vdOk) "≤5% typical OK" else ">5% HIGH — add parallel run!"})",
+                "Adiabatic SC Withstand (k=${kAdiabatic.toInt()}, t=${fmt(faultDurationSec, 2)} s): Min Area = ${fmt(minScAreaMm2, 0)} mm² | Selected = ${fmt(scWithstandKa, 1)} kA (${if (scOk) "OK" else "INSUFFICIENT!"})"
+            ),
+            assumptionsNote = "IMPORTANT: Cable failure does NOT occur at one universal current value! Actual rating depends on soil thermal resistivity, burial depth, grouping, ambient temperature, sheath bonding & manufacturer IEC 60287 datasheet.",
+            urduNote = "اہم وضاحت: کیبل کسی ایک ہی مقررہ کرنٹ پر فیل نہیں ہوتی۔ اصل گنجائش زمین کی حرارت، گہرائی، گروپنگ، شیلڈ بانڈنگ اور کمپنی کی ڈیٹا شیٹ پر منحصر ہوتی ہے۔",
+            isWarning = !overallPass,
+            verdictBadge = if (overallPass) "PASS — Meets Thermal, VD & SC" else "REVIEW — Increase Size or Parallel Runs",
+            isPass = overallPass
         )
     }
 

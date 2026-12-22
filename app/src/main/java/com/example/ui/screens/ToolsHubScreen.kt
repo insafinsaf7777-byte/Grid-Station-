@@ -50,6 +50,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.data.local.FormulaBookmarkEntity
 import com.example.data.local.MaintenanceRecordEntity
+import com.example.data.model.CableSpec
 import com.example.data.model.FormulaRef
 import com.example.data.model.MaintenanceChecklistItem
 import com.example.domain.CalculationOutput
@@ -65,6 +66,7 @@ fun ToolsHubScreen(
     onToggleFormulaBookmark: (FormulaRef, Boolean) -> Unit,
     checklists: List<MaintenanceChecklistItem>,
     maintenanceRecords: List<MaintenanceRecordEntity>,
+    cableSpecs: List<CableSpec> = emptyList(),
     onSaveMaintenanceRecord: (MaintenanceRecordEntity) -> Unit,
     onDeleteMaintenanceRecord: (Long) -> Unit
 ) {
@@ -88,7 +90,7 @@ fun ToolsHubScreen(
             }
         }
         when (tab) {
-            0 -> CalculatorCenterView()
+            0 -> CalculatorCenterView(cableSpecs)
             1 -> EarthingCalculatorView()
             2 -> MaintenanceChecklistView(checklists, maintenanceRecords, onSaveMaintenanceRecord, onDeleteMaintenanceRecord)
             else -> FormulasLibraryView(formulas, bookmarkedFormulaIds, onToggleFormulaBookmark)
@@ -97,11 +99,10 @@ fun ToolsHubScreen(
 }
 
 @Composable
-private fun CalculatorCenterView() {
+private fun CalculatorCenterView(cableSpecs: List<CableSpec>) {
     var category by remember { mutableIntStateOf(0) }
-    val cats = listOf("Power", "Units", "Current (I)", "Transformer", "CT / PT", "Capacitor", "Battery/SG")
+    val cats = listOf("11kV Cable", "Transformer", "Power", "Units", "Current (I)", "CT / PT", "Capacitor", "Battery/SG")
     var result by remember { mutableStateOf<CalculationOutput?>(null) }
-    val accents = LocalGridAccents.current
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -127,12 +128,13 @@ private fun CalculatorCenterView() {
 
         item {
             when (category) {
-                0 -> PowerCalcForm { result = it }
-                1 -> UnitConvertForm { result = it }
-                2 -> PowerToCurrentForm { result = it }
-                3 -> TransformerCalcForm { result = it }
-                4 -> CtPtCalcForm { result = it }
-                5 -> CapacitorCalcForm { result = it }
+                0 -> CableSizingCalcForm(cableSpecs) { result = it }
+                1 -> TransformerCalcForm { result = it }
+                2 -> PowerCalcForm { result = it }
+                3 -> UnitConvertForm { result = it }
+                4 -> PowerToCurrentForm { result = it }
+                5 -> CtPtCalcForm { result = it }
+                6 -> CapacitorCalcForm { result = it }
                 else -> BatteryCalcForm { result = it }
             }
         }
@@ -230,35 +232,167 @@ private fun PowerToCurrentForm(onResult: (CalculationOutput?) -> Unit) {
 }
 
 @Composable
+private fun CableSizingCalcForm(specs: List<CableSpec>, onResult: (CalculationOutput?) -> Unit) {
+    val accents = LocalGridAccents.current
+    var voltageKv by remember { mutableStateOf("11") }
+    var loadVal by remember { mutableStateOf("10") }
+    var isMw by remember { mutableStateOf(true) }
+    var pf by remember { mutableStateOf("0.90") }
+    var isCopper by remember { mutableStateOf(true) }
+    var lengthM by remember { mutableStateOf("250") }
+    var install by remember { mutableStateOf("Buried") }
+    var parallelRuns by remember { mutableIntStateOf(2) }
+    var faultKa by remember { mutableStateOf("25") }
+    var faultSec by remember { mutableStateOf("1.0") }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("11kV XLPE Feeder Cable Sizing Calculator", style = MaterialTheme.typography.titleMedium, color = accents.electric)
+        Text(
+            "کیبل سائزنگ، ایمپیسیٹی، وولٹیج ڈراپ اور شارٹ سرکٹ برداشت کا حساب",
+            style = urduTextStyle(13.5f, accents.fontScale),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterChip(selected = isMw, onClick = { isMw = true }, label = { Text("Load MW") })
+            FilterChip(selected = !isMw, onClick = { isMw = false }, label = { Text("Load kW") })
+            FilterChip(selected = isCopper, onClick = { isCopper = true }, label = { Text("Copper (Cu)") })
+            FilterChip(selected = !isCopper, onClick = { isCopper = false }, label = { Text("Al") })
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NumField(voltageKv, { voltageKv = it }, "Voltage (kV)", Modifier.weight(1f))
+            NumField(loadVal, { loadVal = it }, if (isMw) "Load (MW)" else "Load (kW)", Modifier.weight(1f))
+            NumField(pf, { pf = it }, "PF", Modifier.weight(0.8f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NumField(lengthM, { lengthM = it }, "Length (m)", Modifier.weight(1f))
+            NumField(faultKa, { faultKa = it }, "Fault (kA)", Modifier.weight(1f))
+            NumField(faultSec, { faultSec = it }, "Time (s)", Modifier.weight(0.9f))
+        }
+        Text("Installation Method:", style = MaterialTheme.typography.labelMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Buried" to "Underground Buried", "Tray" to "Cable Tray", "Duct" to "Concrete Duct").forEach { (id, lbl) ->
+                FilterChip(selected = install == id, onClick = { install = id }, label = { Text(lbl) })
+            }
+        }
+        Text("Parallel Runs per Phase: $parallelRuns", style = MaterialTheme.typography.labelMedium)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            (1..6).forEach { r ->
+                FilterChip(selected = parallelRuns == r, onClick = { parallelRuns = r }, label = { Text("$r× Run") })
+            }
+        }
+        CalcButton("Calculate Recommended 11kV Cable") {
+            onResult(
+                ElectricalCalculators.calculateCableSizing(
+                    voltageKv = voltageKv.toDoubleOrNull() ?: 0.0,
+                    loadValue = loadVal.toDoubleOrNull() ?: 0.0,
+                    isMw = isMw,
+                    powerFactor = pf.toDoubleOrNull() ?: 0.0,
+                    isCopper = isCopper,
+                    lengthMeters = lengthM.toDoubleOrNull() ?: 0.0,
+                    installationMethod = install,
+                    parallelRuns = parallelRuns,
+                    faultKa = faultKa.toDoubleOrNull() ?: 0.0,
+                    faultDurationSec = faultSec.toDoubleOrNull() ?: 0.0,
+                    specs = specs
+                )
+            )
+        }
+        if (specs.isNotEmpty()) {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().border(1.dp, accents.cardBorder, RoundedCornerShape(12.dp))
+            ) {
+                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("11kV XLPE Quick Reference (185–630 mm² • Illustrative IEC 60287)", style = MaterialTheme.typography.labelSmall, color = accents.orange)
+                    specs.forEach { s ->
+                        Text(
+                            "${s.sizeMm2} mm² (~${s.approxKcmil} kcmil)  |  Cu: ${s.ampacityCuBuried}/${s.ampacityCuTray}A  •  Al: ${s.ampacityAlBuried}/${s.ampacityAlTray}A (B/T)",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun TransformerCalcForm(onResult: (CalculationOutput?) -> Unit) {
-    var mva by remember { mutableStateOf("26") }
+    val accents = LocalGridAccents.current
+    var mva by remember { mutableStateOf("40") }
     var hv by remember { mutableStateOf("132") }
     var lv by remember { mutableStateOf("11") }
     var z by remember { mutableStateOf("10.5") }
-    var load by remember { mutableStateOf("20") }
-    var core by remember { mutableStateOf("22") }
-    var cu by remember { mutableStateOf("115") }
+    var pctR by remember { mutableStateOf("0.65") }
+    var load by remember { mutableStateOf("32") }
+    var pf by remember { mutableStateOf("0.90") }
+    var core by remember { mutableStateOf("30") }
+    var cu by remember { mutableStateOf("155") }
+    var ambient by remember { mutableStateOf("38") }
+    var cooling by remember { mutableStateOf("ONAF") }
+
+    val presets = listOf(10.0, 20.0, 31.5, 40.0, 50.0, 63.0, 100.0, 160.0, 250.0)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Preferred MVA Presets (tap to load):", style = MaterialTheme.typography.labelMedium, color = accents.orange)
+        Text(
+            "معیاری ٹرانسفارمر سائز منتخب کریں — پرائمری/سیکنڈری کرنٹ، MW/MVAR، وولٹیج ریگولیشن اور کولنگ نکالیں",
+            style = urduTextStyle(13f, accents.fontScale),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            presets.forEach { p ->
+                val lbl = if (p % 1.0 == 0.0) "${p.toInt()} MVA" else "$p MVA"
+                FilterChip(
+                    selected = mva.toDoubleOrNull() == p,
+                    onClick = {
+                        mva = if (p % 1.0 == 0.0) p.toInt().toString() else p.toString()
+                        load = String.format("%.1f", p * 0.8)
+                        core = String.format("%.0f", p * 0.75 + 6.0)
+                        cu = String.format("%.0f", p * 3.8 + 15.0)
+                        if (p >= 100.0) { hv = "220"; lv = "132"; z = "12.5" } else { hv = "132"; lv = "11"; z = "10.5" }
+                    },
+                    label = { Text(lbl) }
+                )
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NumField(mva, { mva = it }, "Rating (MVA)", Modifier.weight(1f))
-            NumField(load, { load = it }, "Actual Load (MVA)", Modifier.weight(1f))
+            NumField(load, { load = it }, "Load (MVA)", Modifier.weight(1f))
+            NumField(pf, { pf = it }, "PF", Modifier.weight(0.8f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             NumField(hv, { hv = it }, "HV (kV)", Modifier.weight(1f))
             NumField(lv, { lv = it }, "LV (kV)", Modifier.weight(1f))
-            NumField(z, { z = it }, "%Z", Modifier.weight(1f))
+            NumField(z, { z = it }, "%Z", Modifier.weight(0.8f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            NumField(core, { core = it }, "Core Loss (kW)", Modifier.weight(1f))
-            NumField(cu, { cu = it }, "Cu Loss FL (kW)", Modifier.weight(1f))
+            NumField(pctR, { pctR = it }, "%R", Modifier.weight(0.8f))
+            NumField(core, { core = it }, "Core (kW)", Modifier.weight(1f))
+            NumField(cu, { cu = it }, "Cu FL (kW)", Modifier.weight(1f))
         }
-        CalcButton("Calculate Tx Current, %Load, I_sc & η") {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            NumField(ambient, { ambient = it }, "Ambient °C", Modifier.weight(0.9f))
+            Row(Modifier.weight(1.4f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("ONAN", "ONAF", "OFAF").forEach { stage ->
+                    FilterChip(selected = cooling == stage, onClick = { cooling = stage }, label = { Text(stage) })
+                }
+            }
+        }
+        CalcButton("Calculate I_FL, MW/MVAR, %VR, Loss & Cooling") {
             onResult(
                 ElectricalCalculators.calculateTransformer(
-                    mva.toDoubleOrNull() ?: 0.0, hv.toDoubleOrNull() ?: 0.0,
-                    lv.toDoubleOrNull() ?: 0.0, z.toDoubleOrNull() ?: 0.0,
-                    load.toDoubleOrNull() ?: 0.0, core.toDoubleOrNull() ?: 0.0,
-                    cu.toDoubleOrNull() ?: 0.0
+                    mvaRating = mva.toDoubleOrNull() ?: 0.0,
+                    hvKv = hv.toDoubleOrNull() ?: 0.0,
+                    lvKv = lv.toDoubleOrNull() ?: 0.0,
+                    impedancePct = z.toDoubleOrNull() ?: 0.0,
+                    loadMva = load.toDoubleOrNull() ?: 0.0,
+                    coreLossKw = core.toDoubleOrNull() ?: 0.0,
+                    copperLossKw = cu.toDoubleOrNull() ?: 0.0,
+                    powerFactor = pf.toDoubleOrNull() ?: 0.90,
+                    percentR = pctR.toDoubleOrNull() ?: 0.65,
+                    ambientTempC = ambient.toDoubleOrNull() ?: 35.0,
+                    coolingStage = cooling
                 )
             )
         }

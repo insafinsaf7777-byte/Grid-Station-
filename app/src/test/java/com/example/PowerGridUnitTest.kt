@@ -11,14 +11,58 @@ import org.junit.Test
 class PowerGridUnitTest {
 
     @Test
-    fun mcqBankHasOver500UniqueQuestions() {
+    fun mcqBankHasOver5000UniqueBilingualQuestions() {
         val all = McqBankCatalog.allQuestions
-        assertTrue("Expected 500+ unique MCQs, got ${all.size}", all.size >= 500)
+        assertTrue("Expected 5000+ unique MCQs, got ${all.size}", all.size >= 5000)
         assertEquals("Duplicate MCQ prompts detected", all.size, all.map { it.questionEn }.toSet().size)
         all.forEach { q ->
             assertEquals("MCQ ${q.id} must have 4 options", 4, q.optionsEn.size)
+            assertEquals("MCQ ${q.id} must have 4 distinct options", 4, q.optionsEn.toSet().size)
             assertTrue("MCQ ${q.id} correctIndex out of range", q.correctIndex in 0..3)
+            assertTrue("MCQ ${q.id} Urdu explanation missing", q.explanationUr.isNotBlank())
+            assertTrue("MCQ ${q.id} English explanation missing", q.explanationEn.isNotBlank())
         }
+    }
+
+    @Test
+    fun cableSizingCalculatorWorksWith11kVSpecs() {
+        val out = ElectricalCalculators.calculateCableSizing(
+            voltageKv = 11.0,
+            loadValue = 10.0,
+            isMw = true,
+            powerFactor = 0.90,
+            isCopper = true,
+            lengthMeters = 250.0,
+            installationMethod = "Buried",
+            parallelRuns = 2,
+            faultKa = 25.0,
+            faultDurationSec = 1.0,
+            specs = com.example.data.content.CableAndRatingsCatalog.cable11kVSpecs
+        )
+        assertNotNull(out)
+        assertTrue("Expected recommended 2 × run cable size", out!!.primaryValue.startsWith("2 ×"))
+        assertTrue("Expected Urdu explanation", out.urduNote.isNotBlank())
+    }
+
+    @Test
+    fun enhancedTransformerCalculatorIncludesMwMvarAndVr() {
+        val out = ElectricalCalculators.calculateTransformer(
+            mvaRating = 40.0,
+            hvKv = 132.0,
+            lvKv = 11.0,
+            impedancePct = 10.5,
+            loadMva = 32.0,
+            coreLossKw = 30.0,
+            copperLossKw = 155.0,
+            powerFactor = 0.90,
+            percentR = 0.65,
+            ambientTempC = 38.0,
+            coolingStage = "ONAF"
+        )
+        assertNotNull(out)
+        assertTrue("Expected MW in secondary line", out!!.secondaryLine.contains("MW"))
+        assertTrue("Expected MVAR in secondary line", out.secondaryLine.contains("MVAR"))
+        assertTrue("Expected %VR in secondary line", out.secondaryLine.contains("%VR:"))
     }
 
     @Test

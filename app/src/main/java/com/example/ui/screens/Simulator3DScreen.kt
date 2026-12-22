@@ -26,10 +26,12 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material.icons.filled.ViewInAr
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,6 +72,28 @@ fun Simulator3DScreen(
     var showFlow by remember { mutableStateOf(true) }
     var lightweight by remember(lightweightDefault) { mutableStateOf(lightweightDefault) }
     var selectedEquipment by remember { mutableStateOf<SimulatorEquipmentInfo?>(null) }
+
+    // Interactive Engineering Simulation State (Module 7)
+    var loadPct by remember { mutableFloatStateOf(65f) }
+    var cbClosed by remember { mutableStateOf(true) }
+    var isoClosed by remember { mutableStateOf(true) }
+    var faultActive by remember { mutableStateOf(false) }
+    var relayMessage by remember { mutableStateOf<String?>(null) }
+
+    val baseMva = when (yard) {
+        GridYardPreset.KV_500 -> 500.0
+        GridYardPreset.KV_220 -> 160.0
+        else -> 40.0
+    }
+    val hvKv = when (yard) {
+        GridYardPreset.KV_500 -> 500.0
+        GridYardPreset.KV_220 -> 220.0
+        else -> 132.0
+    }
+    val liveMva = if (cbClosed && isoClosed) baseMva * (loadPct / 100.0) else 0.0
+    val liveHvAmps = if (liveMva > 0) (liveMva * 1000.0) / (1.73205 * hvKv) else 0.0
+    val liveLvAmps = if (yard == GridYardPreset.KV_132 && liveMva > 0) (liveMva * 1000.0) / (1.73205 * 11.0) else 0.0
+    val ctSec5A = liveHvAmps * (5.0 / 1200.0)
 
     Column(
         modifier = modifier
@@ -119,7 +143,10 @@ fun Simulator3DScreen(
                 zoom = zoom,
                 panOffset = pan,
                 lightweightMode = lightweight,
-                showFlow = showFlow,
+                showFlow = showFlow && cbClosed && isoClosed && !faultActive,
+                cbClosed = cbClosed,
+                isoClosed = isoClosed,
+                faultActive = faultActive,
                 onTransformGesture = { dyaw, dpitch, zFactor, panDelta ->
                     yaw = (yaw + dyaw) % 360f
                     pitch = (pitch + dpitch).coerceIn(8f, 82f)
@@ -222,6 +249,120 @@ fun Simulator3DScreen(
                 onClick = { pitch = if (pitch > 70f) 28f else 78f },
                 label = { Text("Top Plan View") }
             )
+        }
+
+        // Interactive Load, Switching Interlock & Fault Simulation Panel (Module 7)
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, if (faultActive) accents.red else accents.cardBorder, RoundedCornerShape(16.dp))
+        ) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Live Engineering Operation • ${yard.kVLabel}",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (faultActive) accents.red else accents.electric
+                )
+                Text(
+                    "سلائیڈر سے لوڈ بدلیں، بریکر/آئسولیٹر چلائیں اور فالٹ ٹرپنگ ڈیمو دیکھیں",
+                    style = urduTextStyle(12.5f, accents.fontScale),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    "Load: ${loadPct.toInt()}% (${String.format("%.1f", liveMva)} MVA)  •  HV: ${String.format("%.1f", liveHvAmps)} A" +
+                        (if (yard == GridYardPreset.KV_132) "  •  11kV Cable: ${String.format("%.0f", liveLvAmps)} A" else "") +
+                        "  •  CT Sec (1200/5): ${String.format("%.2f", ctSec5A)} A",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Slider(
+                    value = loadPct,
+                    onValueChange = {
+                        loadPct = it
+                        if (it > 115f && cbClosed && !faultActive) {
+                            relayMessage = "ALERT: ${it.toInt()}% overload! Check cooling.\nخبردار: لوڈ ${it.toInt()}% ہے، کولنگ اور ریلے مانیٹر کریں۔"
+                        } else if (!faultActive) {
+                            relayMessage = null
+                        }
+                    },
+                    valueRange = 20f..130f
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = cbClosed,
+                        onClick = {
+                            if (!cbClosed && !isoClosed) {
+                                relayMessage = "INTERLOCK: Close Isolator first.\nانٹرلاک: پہلے آئسولیٹر بند کریں۔"
+                            } else {
+                                cbClosed = !cbClosed
+                                if (cbClosed) faultActive = false
+                                relayMessage = if (cbClosed) {
+                                    "CB CLOSED: Bay energized.\nبریکر بند ہو گیا: سپلائی چالو ہے۔"
+                                } else {
+                                    "CB OPENED: Safe to operate off-load Isolator.\nبریکر کھل گیا: اب آئسولیٹر کھولنا محفوظ ہے۔"
+                                }
+                            }
+                        },
+                        modifier = Modifier.testTag("sim3d_toggle_cb"),
+                        label = { Text(if (cbClosed) "CB: CLOSED" else "CB: OPEN") }
+                    )
+                    FilterChip(
+                        selected = isoClosed,
+                        onClick = {
+                            if (cbClosed) {
+                                relayMessage = "INTERLOCK BLOCKED! Isolator is OFF-LOAD ONLY. Open SF6 CB first!\nانٹرلاک بندش! لوڈ پر آئسولیٹر نہیں کھل سکتا۔ پہلے بریکر کھولیں۔"
+                            } else {
+                                isoClosed = !isoClosed
+                                relayMessage = if (isoClosed) {
+                                    "Isolator CLOSED (off-load).\nآئسولیٹر بند کر دیا گیا۔"
+                                } else {
+                                    "Isolator OPEN — visible air gap.\nآئسولیٹر کھل گیا: واضح حفاظتی گیپ بن گیا۔"
+                                }
+                            }
+                        },
+                        modifier = Modifier.testTag("sim3d_toggle_iso"),
+                        label = { Text(if (isoClosed) "ISO: CLOSED" else "ISO: OPEN") }
+                    )
+                    Button(
+                        onClick = {
+                            faultActive = true
+                            cbClosed = false
+                            relayMessage = "FAULT TRIP: CT sent high I_sc → Relay 50/51 & 87T tripped SF6 CB (~35 ms)!\nفالٹ ٹرپ: سی ٹی نے ریلے کو سگنل دیا اور ریلے نے بریکر کھولا۔ سی ٹی خود ٹرپ نہیں ہوتا!"
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = accents.red, contentColor = Color.White),
+                        modifier = Modifier.height(48.dp).testTag("sim3d_fault_btn")
+                    ) {
+                        Text("Simulate Fault")
+                    }
+                    if (faultActive || !cbClosed || !isoClosed) {
+                        Button(
+                            onClick = {
+                                faultActive = false
+                                isoClosed = true
+                                cbClosed = true
+                                relayMessage = "Bay reset & re-energized cleanly.\nبے ری سیٹ اور دوبارہ چالو کر دیا گیا۔"
+                            },
+                            modifier = Modifier.height(48.dp)
+                        ) {
+                            Text("Reset")
+                        }
+                    }
+                }
+                relayMessage?.let { msg ->
+                    Surface(
+                        color = if (faultActive || msg.contains("BLOCKED") || msg.contains("ALERT")) accents.red.copy(alpha = 0.14f) else accents.green.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(msg, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(10.dp))
+                    }
+                }
+            }
         }
 
         // Selected equipment inspector OR quick legend hint

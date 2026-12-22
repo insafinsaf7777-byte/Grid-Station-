@@ -766,8 +766,16 @@ object McqBankCatalog {
             }
         }
 
-        // Ensure unique prompts & exact order stability
-        list.distinctBy { it.questionEn }
+        // ---- 11. ADVANCED MODULES 1–8 PARAMETRIC BANK (5,000+ UNIQUE EN+UR) ----
+        AdvancedMcqGenerators.appendAdvancedQuestions(nextId, ::add)
+
+        // Ensure unique prompts, 4 distinct options, and bilingual explanations
+        list.filter {
+            it.optionsEn.size == 4 &&
+                it.optionsEn.toSet().size == 4 &&
+                it.explanationUr.isNotBlank() &&
+                it.explanationEn.isNotBlank()
+        }.distinctBy { it.questionEn }
     }
 
     private fun rotateOpts(options: List<String>, correctPos: Int): Pair<List<String>, Int> {

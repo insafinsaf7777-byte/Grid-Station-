@@ -93,7 +93,8 @@ class MainActivity : ComponentActivity() {
             val settings by vm.userSettings.collectAsStateWithLifecycle()
             PowerGridTheme(
                 darkTheme = settings.darkMode,
-                fontScale = settings.fontScale
+                fontScale = settings.fontScale,
+                languageMode = settings.languageMode
             ) {
                 PowerGridApp(vm)
             }
@@ -234,6 +235,8 @@ private fun PowerGridApp(vm: GridViewModel) {
                                     offlineCount = progressList.count { it.offlineSaved },
                                     bookmarkCount = progressList.count { it.bookmarked } + formulaBookmarks.size,
                                     mcqCount = vm.repo.allMcqs.size,
+                                    languageMode = settings.languageMode,
+                                    onSelectLanguage = vm::setLanguageMode,
                                     onOpenSearch = { overlay = AppOverlay.Search },
                                     onOpenBookmarks = { overlay = AppOverlay.Bookmarks },
                                     onOpenSettings = { overlay = AppOverlay.Settings },
@@ -252,6 +255,8 @@ private fun PowerGridApp(vm: GridViewModel) {
                                     sf6Tests = vm.repo.sf6Tests,
                                     sgTable = vm.repo.sgReferenceTable,
                                     sgLogs = sgLogs,
+                                    cableSpecs = vm.repo.cable11kVSpecs,
+                                    breakerTable = vm.repo.breakerRatingsTable,
                                     onOpenLesson = ::openLesson,
                                     onOpenEquipment = { id -> overlay = AppOverlay.EquipmentView(id) },
                                     onOpenTest = { id -> overlay = AppOverlay.TestView(id) },
@@ -271,6 +276,7 @@ private fun PowerGridApp(vm: GridViewModel) {
                                     onToggleFormulaBookmark = vm::toggleFormulaBookmark,
                                     checklists = vm.repo.maintenanceChecklists,
                                     maintenanceRecords = maintenanceRecords,
+                                    cableSpecs = vm.repo.cable11kVSpecs,
                                     onSaveMaintenanceRecord = vm::saveMaintenanceRecord,
                                     onDeleteMaintenanceRecord = vm::deleteMaintenanceRecord
                                 )

@@ -1,5 +1,6 @@
 package com.example.data.repository
 
+import com.example.data.content.CableAndRatingsCatalog
 import com.example.data.content.GridLessonsCatalog
 import com.example.data.content.MaintenanceAndFormulasCatalog
 import com.example.data.content.McqBankCatalog
@@ -35,10 +36,13 @@ class GridRepository(
     val allLessons: List<Lesson> by lazy {
         (GridLessonsCatalog.gridLessons +
             TransformerAndTestingCatalog.transformerLessons +
-            SystemsAndSpecialtyCatalog.specialtyLessons)
+            SystemsAndSpecialtyCatalog.specialtyLessons +
+            CableAndRatingsCatalog.advancedLessons)
             .sortedWith(compareBy({ it.level }, { it.code }))
     }
 
+    val cable11kVSpecs = CableAndRatingsCatalog.cable11kVSpecs
+    val breakerRatingsTable = CableAndRatingsCatalog.breakerRatingsTable
     val transformerTests: List<TransformerTestItem> = TransformerAndTestingCatalog.transformerTests
     val switchyardEquipment: List<EquipmentChapter> = SwitchyardAndEquipmentCatalog.switchyardEquipment
     val sf6Tests: List<Pair<String, String>> = SwitchyardAndEquipmentCatalog.sf6Tests

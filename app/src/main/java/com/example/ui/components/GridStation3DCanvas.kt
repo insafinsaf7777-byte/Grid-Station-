@@ -49,18 +49,19 @@ data class Box3D(
 )
 
 object SimulatorEquipmentCatalog {
-    val tx = SimulatorEquipmentInfo("sim_tx", "TX", "Power Transformer", "پاور ٹرانسفارمر", "132/11kV • 20/26 MVA", "Core oil-immersed step-down transformer with radiators, conservator, OLTC, and Buchholz relay.", "پاور ٹرانسفارمر وولٹیج کو 132kV سے 11kV میں کم کرتا ہے اور اس پر ریڈی ایٹر، کنزرویٹر اور بیکولز ریلے لگی ہوتی ہے۔", DiagramType.POWER_TRANSFORMER, "tx_01")
+    val tx = SimulatorEquipmentInfo("sim_tx", "TX", "Power Transformer", "پاور ٹرانسفارمر", "132/11kV • 31.5/40 MVA (ONAN/ONAF)", "Core oil-immersed step-down transformer (10–63+ MVA preferred ratings) with radiators, conservator, OLTC, and Buchholz relay.", "پاور ٹرانسفارمر وولٹیج کو 132kV سے 11kV میں کم کرتا ہے اور اس پر ریڈی ایٹر، کنزرویٹر، OLTC اور بیکولز ریلے لگی ہوتی ہے۔", DiagramType.POWER_TRANSFORMER, "rtg_tx")
     val auxTx = SimulatorEquipmentInfo("sim_aux", "AUX", "Auxiliary Transformer", "آگزلیری ٹرانسفارمر", "11kV/400V • 200 kVA", "Supplies internal station cooling fans, battery chargers, HVAC, and lighting.", "اسٹیشن کے پنکھوں، بیٹری چارجر اور لائٹس کو 400V/230V اے سی سپلائی دیتا ہے۔", DiagramType.POWER_TRANSFORMER, "tx_03")
-    val sf6 = SimulatorEquipmentInfo("sim_sf6", "SF6 CB", "SF6 Circuit Breaker", "ایس ایف 6 سرکٹ بریکر", "132kV • 31.5 kA", "Pressurized Sulfur Hexafluoride gas interrupter isolating faults within milliseconds.", "SF6 گیس کے دباؤ سے ہائی وولٹیج فالٹ آرک کو ملی سیکنڈز میں بجھا دیتا ہے۔", DiagramType.SF6_BREAKER, "sf6_01")
-    val ct = SimulatorEquipmentInfo("sim_ct", "CT", "Current Transformer", "کرنٹ ٹرانسفارمر", "1200/800/5A • 5P20/0.2", "Series instrument transformer stepping line current down. NEVER leave secondary open!", "لائن کے سیریز میں لگتا ہے۔ چلتے ہوئے سی ٹی کی سیکنڈری کبھی اوپن نہ چھوڑیں۔", DiagramType.CT_PT_CIRCUIT, null)
-    val pt = SimulatorEquipmentInfo("sim_pt", "PT/CVT", "Capacitive Voltage Transformer", "پی ٹی / سی وی ٹی", "132kV/110V • PLCC", "Steps line voltage down to 110V for relays/meters and couples PLCC signals.", "وولٹیج کو 110 وولٹ میں بدل کر ریلے، میٹر اور پی ایل سی سی کو دیتا ہے۔", DiagramType.WAVE_TRAP_CVT, null)
-    val iso = SimulatorEquipmentInfo("sim_iso", "ISO/ES", "Isolator & Earth Switch", "آئسولیٹر اور ارتھ سوئچ", "Off-Load • 1600 A", "Provides visible safety air break after CB opens; earth switch grounds isolated bay.", "بریکر کھلنے کے بعد واضح کھلا گیپ دیتا ہے؛ مرمت میں ارتھ سوئچ لائن کو ارتھ کرتا ہے۔", DiagramType.SLD_132KV, null)
-    val la = SimulatorEquipmentInfo("sim_la", "LA", "Lightning Arrester (ZnO)", "لائٹننگ اریسٹر", "120kV • 10kA ZnO", "Diverts lightning and switching surges directly to the buried earth mat.", "آسمانی بجلی اور سرج کو فوراً زمین کے نیچے ارتھ میٹ میں اتار دیتا ہے۔", DiagramType.EARTHING_GRID, "gnd_01")
+    val sf6 = SimulatorEquipmentInfo("sim_sf6", "SF6 CB", "SF6 Circuit Breaker", "ایس ایف 6 سرکٹ بریکر", "132kV/145kV Um (220/252kV Um) • Ir 2000A • Isc 40kA", "Carries 2000A continuously and interrupts 40kA short-circuit fault arcs ONLY when commanded by protection relays (O-0.3s-CO-3min-CO).", "2000A مسلسل لوڈ اور 40kA شارٹ سرکٹ کاٹتا ہے، مگر خود نہیں بلکہ ریلے کے حکم پر ٹرپ کوائل سے کھلتا ہے۔", DiagramType.BREAKER_RATINGS_252KV, "rtg_cb")
+    val ct = SimulatorEquipmentInfo("sim_ct", "CT", "Current Transformer", "کرنٹ ٹرانسفارمر", "1200/800/600/5A • 0.2/5P20 • Burden VA", "Series instrument CT. Does NOT trip independently! Protection relays read CT signals to trip the CB. NEVER leave secondary open!", "سی ٹی خود ٹرپ نہیں ہوتا بلکہ سگنل پروٹیکشن ریلے کو دیتا ہے۔ چلتے ہوئے سی ٹی کی سیکنڈری کبھی اوپن نہ چھوڑیں۔", DiagramType.CT_PT_CIRCUIT, "rtg_ctpt")
+    val pt = SimulatorEquipmentInfo("sim_pt", "PT/CVT", "Capacitive Voltage Transformer", "پی ٹی / سی وی ٹی", "132/230kV → 110V L-L (63.5V L-N) • PLCC", "Measures voltage only and couples PLCC; does NOT act as an overcurrent protection device. Never short secondary!", "پی ٹی اور سی وی ٹی صرف وولٹیج ناپتے ہیں اور اوور کرنٹ پروٹیکشن آلہ نہیں ہیں۔ سیکنڈری کبھی شارٹ نہ کریں۔", DiagramType.WAVE_TRAP_CVT, "rtg_ctpt")
+    val iso = SimulatorEquipmentInfo("sim_iso", "ISO/ES", "Isolator & Earth Switch", "آئسولیٹر اور ارتھ سوئچ", "2000A Cont. • 40kA (3s) • OFF-LOAD ONLY", "NOT an overcurrent tripping device! Must NOT interrupt load current unless specifically load-break rated. Interlocked with CB & Earth Switch.", "آئسولیٹر اوور کرنٹ ٹرپنگ آلہ نہیں اور لوڈ کرنٹ نہیں کاٹ سکتا۔ انٹرلاک بریکر بند ہونے پر اسے کھلنے سے روکتے ہیں۔", DiagramType.BREAKER_RATINGS_252KV, "rtg_iso")
+    val cable = SimulatorEquipmentInfo("sim_cable", "11kV CBL", "11kV XLPE Feeder Cable", "11 کے وی ایکس ایل پی ای کیبل", "3×300 / 1×500 mm² (≈592/987 kcmil) • 90°C XLPE", "Connects TX LV terminals to 11kV switchgear. Non-magnetic AWA on single-core prevents eddy heating. Failure is NOT at one universal current — verify IEC 60287 datasheet.", "یہ ٹرانسفارمر کی 11kV سائیڈ کو سوئچ گیئر سے جوڑتی ہے۔ کیبل کسی ایک مقررہ کرنٹ پر فیل نہیں ہوتی؛ اصل گنجائش ڈیٹا شیٹ اور تنصیب پر منحصر ہے۔", DiagramType.CABLE_XLPE, "cbl_01")
+    val la = SimulatorEquipmentInfo("sim_la", "LA", "Lightning Arrester (ZnO)", "لائٹننگ اریسٹر", "120kV / 216kV • 10kA ZnO", "Diverts lightning and switching surges directly to the buried earth mat.", "آسمانی بجلی اور سرج کو فوراً زمین کے نیچے ارتھ میٹ میں اتار دیتا ہے۔", DiagramType.EARTHING_GRID, "gnd_01")
     val cap = SimulatorEquipmentInfo("sim_cap", "CAP", "Capacitor Bank", "کیپیسٹر بینک", "11kV • 3.6 MVAR", "Series-parallel capacitor cans supplying leading MVAR to raise power factor.", "لیڈنگ ایم وی اے آر فراہم کر کے پاور فیکٹر کو بہتر بناتا ہے۔", DiagramType.CAPACITOR_BANK, "cap_01")
     val bat = SimulatorEquipmentInfo("sim_bat", "DC", "Battery Room & Charger", "بیٹری روم و چارجر", "110V / 220V DC • 200Ah", "Station lifeline keeping trip coils, protection relays, and SCADA powered during outages.", "بجلی بند ہونے پر بھی ٹرپ کوائل اور پروٹیکشن ریلے کو مسلسل ڈی سی سپلائی دیتا ہے۔", DiagramType.BATTERY_CHARGER, "dc_01")
-    val ctrl = SimulatorEquipmentInfo("sim_ctrl", "CTRL", "Control Room & Panels", "کنٹرول روم و پینلز", "C&R • SCADA • 86/87", "Houses numerical relays, annunciator alarms, control panels, and station logbooks.", "یہاں تمام پروٹیکشن ریلے، میٹر، اسکاڈا اور الارم پینل نصب ہوتے ہیں۔", DiagramType.PROTECTION_SCHEME, "gs_14")
-    val tower = SimulatorEquipmentInfo("sim_twr", "TWR", "Transmission Tower & Gantry", "ٹرانسمیشن ٹاور و گینٹری", "132/220/500kV Steel", "Steel lattice gantry supporting incoming R-Y-B phase conductors and shield wires.", "آنے والی R-Y-B لائنوں اور اوپری ارتھ وائر کو محفوظ بلندی پر تھامتا ہے۔", DiagramType.GRID_FLOW_500KV, "gs_15")
-    val bus = SimulatorEquipmentInfo("sim_bus", "BUS", "Overhead Tubular Busbar", "بس بار", "Al Alloy • R-Y-B", "Common collector connecting incoming bays to power transformers.", "تمام ان کمنگ اور آؤٹ گوئنگ بیز کو آپس میں جوڑنے والا مرکزی موصل ہے۔", DiagramType.BUSBAR_DOUBLE, "gs_11")
+    val ctrl = SimulatorEquipmentInfo("sim_ctrl", "CTRL", "Control Room & Panels", "کنٹرول روم و پینلز", "C&R • SCADA • 50/51/86/87T", "Houses numerical relays, annunciator alarms, control panels, and station logbooks.", "یہاں تمام پروٹیکشن ریلے، میٹر، اسکاڈا اور الارم پینل نصب ہوتے ہیں۔", DiagramType.PROTECTION_SCHEME, "gs_14")
+    val tower = SimulatorEquipmentInfo("sim_twr", "TWR", "Transmission Tower & Gantry", "ٹرانسمیشن ٹاور و گینٹری", "132/220kV (252kV Um)/500kV", "Steel lattice gantry supporting incoming R-Y-B phase conductors and shield wires.", "آنے والی R-Y-B لائنوں اور اوپری ارتھ وائر کو محفوظ بلندی پر تھامتا ہے۔", DiagramType.GRID_FLOW_500KV, "rtg_252")
+    val bus = SimulatorEquipmentInfo("sim_bus", "BUS", "Overhead Tubular Busbar", "بس بار", "Al Alloy • R-Y-B • 2000–4000A", "Common collector connecting incoming bays to power transformers.", "تمام ان کمنگ اور آؤٹ گوئنگ بیز کو آپس میں جوڑنے والا مرکزی موصل ہے۔", DiagramType.BUSBAR_DOUBLE, "gs_11")
 }
 
 /**
@@ -77,6 +78,9 @@ fun GridStation3DCanvas(
     panOffset: Offset,
     lightweightMode: Boolean,
     showFlow: Boolean,
+    cbClosed: Boolean = true,
+    isoClosed: Boolean = true,
+    faultActive: Boolean = false,
     onTransformGesture: (yawDelta: Float, pitchDelta: Float, zoomFactor: Float, panDelta: Offset) -> Unit,
     onSelectEquipment: (SimulatorEquipmentInfo) -> Unit,
     modifier: Modifier = Modifier
@@ -91,7 +95,7 @@ fun GridStation3DCanvas(
 
     var lastHitBoxes by remember { mutableStateOf<List<Pair<Offset, Pair<Float, SimulatorEquipmentInfo>>>>(emptyList()) }
 
-    val sceneBoxes = remember(yard) { buildYardScene(yard) }
+    val sceneBoxes = remember(yard, cbClosed, isoClosed, faultActive) { buildYardScene(yard, cbClosed, isoClosed, faultActive) }
 
     Canvas(
         modifier = modifier
@@ -278,7 +282,12 @@ private fun DrawScope.drawBox3D(
 private fun Color.scaleRgb(f: Float): Color =
     Color((red * f).coerceIn(0f, 1f), (green * f).coerceIn(0f, 1f), (blue * f).coerceIn(0f, 1f), alpha)
 
-private fun buildYardScene(yard: GridYardPreset): List<Box3D> {
+private fun buildYardScene(
+    yard: GridYardPreset,
+    cbClosed: Boolean = true,
+    isoClosed: Boolean = true,
+    faultActive: Boolean = false
+): List<Box3D> {
     if (yard == GridYardPreset.CAPACITOR_3D) {
         val list = mutableListOf<Box3D>()
         val cols = listOf(-1.1f, 0f, 1.1f)
@@ -319,18 +328,21 @@ private fun buildYardScene(yard: GridYardPreset): List<Box3D> {
         // CVT / PT
         Box3D("pt", Vec3(-2.8f, 0.9f, -0.8f), Vec3(0.45f, 1.8f, 0.9f), Color(0xFFA78BFA), "CVT/PT", SimulatorEquipmentCatalog.pt),
         // Isolator & Earth Switch
-        Box3D("iso", Vec3(-2.1f, 0.85f, 0.5f), Vec3(0.8f, 1.7f, 1.0f), Color(0xFF94A3B8), "ISO/ES", SimulatorEquipmentCatalog.iso),
+        Box3D("iso", Vec3(-2.1f, 0.85f, 0.5f), Vec3(0.8f, 1.7f, 1.0f), if (isoClosed) Color(0xFF94A3B8) else Color(0xFFF59E0B), if (isoClosed) "ISO CLOSED" else "ISO OPEN", SimulatorEquipmentCatalog.iso),
         // CT
-        Box3D("ct", Vec3(-1.1f, 0.95f, 0f), Vec3(0.5f, 1.9f, 1.1f), Color(0xFF00D4FF), "CT", SimulatorEquipmentCatalog.ct),
+        Box3D("ct", Vec3(-1.1f, 0.95f, 0f), Vec3(0.5f, 1.9f, 1.1f), if (faultActive) Color(0xFFEF4444) else Color(0xFF00D4FF), "CT 1200/5", SimulatorEquipmentCatalog.ct),
         // SF6 Circuit Breaker
-        Box3D("sf6", Vec3(-0.1f, 1.0f, 0f), Vec3(0.9f, 2.0f, 1.6f), Color(0xFF10B981), "SF6 CB", SimulatorEquipmentCatalog.sf6),
+        Box3D("sf6", Vec3(-0.1f, 1.0f, 0f), Vec3(0.9f, 2.0f, 1.6f), when { faultActive -> Color(0xFFEF4444); cbClosed -> Color(0xFF10B981); else -> Color(0xFF64748B) }, if (cbClosed) "CB CLOSED" else "CB OPEN", SimulatorEquipmentCatalog.sf6),
 
         // Power Transformer + Conservator + Bushings + Radiators
-        Box3D("tx_tank", Vec3(2.0f, 1.0f, 0f), Vec3(1.8f, 2.0f, 2.2f), txColor, "POWER TX", SimulatorEquipmentCatalog.tx),
+        Box3D("tx_tank", Vec3(2.0f, 1.0f, 0f), Vec3(1.8f, 2.0f, 2.2f), if (faultActive) Color(0xFFEF4444) else txColor, "POWER TX", SimulatorEquipmentCatalog.tx),
         Box3D("tx_cons", Vec3(2.0f, 2.45f, -0.8f), Vec3(1.4f, 0.55f, 0.55f), Color(0xFFFFB278)),
         Box3D("tx_b1", Vec3(1.5f, 2.35f, 0.4f), Vec3(0.22f, 0.9f, 0.22f), Color(0xFFFF4D4D)),
         Box3D("tx_b2", Vec3(2.0f, 2.35f, 0.4f), Vec3(0.22f, 0.9f, 0.22f), Color(0xFFFFD600)),
         Box3D("tx_b3", Vec3(2.5f, 2.35f, 0.4f), Vec3(0.22f, 0.9f, 0.22f), Color(0xFF2997FF)),
+
+        // 11kV XLPE Underground Feeder Cable Duct Run (clickable!)
+        Box3D("cable_11kv", Vec3(3.45f, 0.35f, 1.45f), Vec3(2.2f, 0.6f, 0.75f), Color(0xFF38BDF8), "11kV XLPE", SimulatorEquipmentCatalog.cable),
 
         // Auxiliary Transformer
         Box3D("aux_tx", Vec3(2.0f, 0.55f, 2.4f), Vec3(0.9f, 1.1f, 0.9f), Color(0xFFFB923C), "AUX TX", SimulatorEquipmentCatalog.auxTx),

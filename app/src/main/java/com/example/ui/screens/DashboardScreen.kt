@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.ViewInAr
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +59,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.model.LanguageMode
 import com.example.ui.theme.LocalGridAccents
 import com.example.ui.theme.urduTextStyle
 
@@ -78,6 +80,8 @@ fun DashboardScreen(
     offlineCount: Int,
     bookmarkCount: Int,
     mcqCount: Int,
+    languageMode: LanguageMode = LanguageMode.BILINGUAL,
+    onSelectLanguage: (LanguageMode) -> Unit = {},
     onOpenSearch: () -> Unit,
     onOpenBookmarks: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -102,7 +106,9 @@ fun DashboardScreen(
         DashboardModuleTile("Protection", "پروٹیکشن و ریلے", "50/51, 87, 21, 86", Icons.Default.Security, accents.red, "tile_pro") { onOpenLesson("pro_01") },
         DashboardModuleTile("Testing Lab", "ٹیسٹنگ و کمیشننگ", "IR, PI, BDV, SFRA", Icons.Default.Science, accents.phaseB, "tile_test") { onOpenAcademyTab(1) },
         DashboardModuleTile("Maintenance", "دیکھ بھال چیک لسٹ", "Daily → Annual Logs", Icons.Default.Engineering, accents.orange, "tile_mnt") { onOpenToolsTab(2) },
-        DashboardModuleTile("MCQ Academy", "امتحانی ایم سی کیوز", "$mcqCount+ Questions", Icons.Default.Quiz, accents.green, "tile_mcq") { onOpenExams() }
+        DashboardModuleTile("MCQ Academy", "امتحانی ایم سی کیوز", "$mcqCount+ Questions", Icons.Default.Quiz, accents.green, "tile_mcq") { onOpenExams() },
+        DashboardModuleTile("11kV Cables", "11kV ایکس ایل پی ای کیبلز", "185–630 mm² & Sizing", Icons.Default.Bolt, accents.electric, "tile_cables") { onOpenAcademyTab(4) },
+        DashboardModuleTile("252kV & Ratings", "بریکر، آئسولیٹر و 252kV", "CB, ISO, CT/PT, Um", Icons.Default.Security, accents.orange, "tile_ratings") { onOpenAcademyTab(4) }
     )
 
     LazyColumn(
@@ -236,6 +242,29 @@ fun DashboardScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
+        // Quick Language Switcher (English / اردو RTL / Bilingual)
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                LanguageMode.entries.forEach { mode ->
+                    val lbl = when (mode) {
+                        LanguageMode.ENGLISH -> "English"
+                        LanguageMode.URDU -> "اردو (RTL)"
+                        LanguageMode.BILINGUAL -> "EN + اردو"
+                    }
+                    FilterChip(
+                        selected = languageMode == mode,
+                        onClick = { onSelectLanguage(mode) },
+                        modifier = Modifier.weight(1f).testTag("home_lang_${mode.name}"),
+                        label = { Text(lbl, maxLines = 1) }
                     )
                 }
             }

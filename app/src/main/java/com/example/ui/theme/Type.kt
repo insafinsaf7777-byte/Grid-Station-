@@ -5,6 +5,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.sp
 import com.example.R
 
@@ -35,7 +36,7 @@ val UrduFontFamily = FontFamily(
 )
 
 fun buildAppTypography(scale: Float = 1f): Typography {
-    val s = scale.coerceIn(0.85f, 1.35f)
+    val s = scale.coerceIn(0.85f, 1.60f)
     return Typography(
         displayLarge = TextStyle(
             fontFamily = DisplayFontFamily,
@@ -118,13 +119,16 @@ fun buildAppTypography(scale: Float = 1f): Typography {
     )
 }
 
-fun urduTextStyle(baseSizeSp: Float = 15f, scale: Float = 1f, bold: Boolean = false): TextStyle {
-    val s = scale.coerceIn(0.85f, 1.35f)
+fun urduTextStyle(baseSizeSp: Float = 16f, scale: Float = 1f, bold: Boolean = true): TextStyle {
+    val s = scale.coerceIn(0.85f, 1.60f)
+    val boosted = baseSizeSp + 2.0f
     return TextStyle(
         fontFamily = UrduFontFamily,
-        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-        fontSize = (baseSizeSp * s).sp,
-        lineHeight = (baseSizeSp * 1.72f * s).sp
+        fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium,
+        fontSize = (boosted * s).sp,
+        lineHeight = (boosted * 1.90f * s).sp,
+        letterSpacing = 0.2.sp,
+        textDirection = TextDirection.Rtl
     )
 }
 
